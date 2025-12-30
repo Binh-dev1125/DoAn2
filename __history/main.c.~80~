@@ -1,0 +1,187 @@
+#include <16F877A.h>
+#fuses HS,NOWDT,NOPROTECT,NOLVP
+#use delay(crystal=20000000)
+
+// C?u hình I2C cho LCD
+#define I2C_SDA  PIN_C4
+#define I2C_SCL  PIN_C3
+#use i2c(Master, Fast=100000, sda=I2C_SDA, scl=I2C_SCL, stream=I2C_LCD)
+#include "I2C_LCD.c"
+
+// Ğ?nh nghia chân d? li?u cho DHT22 (Ğã d?i sang D0)
+#define DHT22_PIN PIN_D0
+
+// Khai báo bi?n toàn c?c
+unsigned int8 data[5];
+float humidity, temperature;
+
+// Hàm b?t d?u tín hi?u cho DHT22
+int1 dht22_start() {
+   output_drive(DHT22_PIN); 
+   output_low(DHT22_PIN);
+   delay_ms(18);           
+   output_high(DHT22_PIN);
+   delay_us(30);           
+   output_float(DHT22_PIN); 
+   
+   // Ch? ph?n h?i t? DHT (Ph?n h?i th?p 80us)
+   delay_us(40);
+   if(input(DHT22_PIN)) return 0; 
+   
+   // Ch? ph?n h?i t? DHT (Ph?n h?i cao 80us)
+   unsigned int16 timeout = 0;
+   while(!input(DHT22_PIN)) {
+      delay_us(1);
+      if(++timeout > 100) return 0;
+   }
+   
+   timeout = 0;
+   while(input(DHT22_PIN)) { 
+      delay_us(1);
+      if(++timeout > 100) return 0; 
+   }
+   return 1;
+}
+// Hàm d?c 1 byte t? DHT22
+unsigned int8 dht22_read_byte() {
+   unsigned int8 i, result = 0;
+   unsigned int16 timeout; 
+
+   for(i = 0; i < 8; i++) {
+      timeout = 0;
+      while(!input(DHT22_PIN)) { // Ch? chân lên cao
+         delay_us(1);
+         if(++timeout > 100) return 0; // Thoát n?u d?i quá 100us
+      }
+      
+      delay_us(30);
+      if(input(DHT22_PIN)) {
+         result |= (1 << (7 - i));
+         
+         timeout = 0;
+         while(input(DHT22_PIN)) { // Ch? chân xu?ng th?p l?i
+            delay_us(1);
+            if(++timeout > 100) return 0; 
+         }
+      }
+   }
+   return result;
+}
+
+// Hàm chính d? l?y d? li?u
+int1 read_sensor() {
+   unsigned int8 i;
+   unsigned int8 check_sum;
+
+   if(dht22_start()) {
+      for(i=0; i<5; i++) {
+         data[i] = dht22_read_byte();
+      }
+
+      // Tính checksum chu?n 8-bit
+      check_sum = (unsigned int8)(data[0] + data[1] + data[2] + data[3]);
+      
+      // So sánh Checksum
+      if(data[4] == check_sum) {
+         // Tính d? ?m: (Byte cao << 8) + Byte th?p
+         humidity = (float)(((unsigned int16)data[0] << 8) | data[1]) / 10.0;
+         
+         // Tính nhi?t d?: (Byte cao & 0x7F << 8) + Byte th?p
+         temperature = (float)(((unsigned int16)(data[2] & 0x7F) << 8) | data[3]) / 10.0;
+         
+         // Ki?m tra n?u nhi?t d? âm (bit 7 c?a data[2] là 1)
+         if(data[2] & 0x80) {
+            temperature *= -1;
+         }
+         
+         // Ki?m tra giá tr? h?p l? (DHT22 d? ?m 0-100%, nhi?t d? -40 d?n 80)
+         if(humidity <= 100.0 && temperature <= 80.0) {
+            return 1; // Tr? v? thành công
+         }
+      }
+   }
+   return 0; // Tr? v? th?t b?i
+}
+
+float read_dust() {
+   unsigned int16 adc_value;
+   float calcVoltage, dustDensity;
+
+   // 1. B?t LED h?ng ngo?i (M?c th?p d? kích d?n LED - tùy m?ch d?m, thu?ng là m?c th?p)
+   output_low(PIN_D1); 
+   
+   // 2. Ch? 280us theo Datasheet d? l?y m?u
+   delay_us(280);
+   
+   // 3. Ğ?c giá tr? ADC
+   set_adc_channel(0); // Ch?n kênh AN0
+   delay_us(10);       // Ch? chuy?n d?i kênh
+   adc_value = read_adc();
+   
+   // 4. Ch? thêm 40us d? hoàn thành chu k? xung
+   delay_us(40);
+   
+   // 5. T?t LED
+   output_high(PIN_D1);
+   
+   // 6. Ch? h?t chu k? 10ms (10000us - 280us - 40us = 9680us)
+   delay_us(9680);
+
+   // TÍNH TOÁN:
+   // Chuy?n ADC sang di?n áp (Vcc = 5V, ADC 10-bit = 1023)
+   calcVoltage = (float)adc_value * (5.0 / 1023.0);
+   
+   // Công th?c th?c nghi?m t? Datasheet: 
+   // Dust Density = 0.17 * Voltage - 0.1
+   dustDensity = 0.17 * calcVoltage - 0.1;
+   
+   if (dustDensity < 0) dustDensity = 0; // Tránh s? âm khi không khí s?ch
+   
+   return dustDensity * 1000; // Ğon v?: ug/m3
+}
+void main() {
+   // C?u hình ADC
+   setup_adc_ports(AN0);              
+   setup_adc(ADC_CLOCK_INTERNAL);     
+
+   // Kh?i t?o LCD
+   LCD_Begin(0x4E); 
+   Backlight();
+   LCD_Cmd(LCD_CLEAR);
+   
+   unsigned int16 raw_adc;
+   float vol;
+
+   while(TRUE) {
+      // 1. Ğ?c DHT22 (Ğ? c?p nh?t giá tr? temperature, humidity)
+      int1 dht_ok = read_sensor();
+
+      // 2. Th?c hi?n do b?i và l?y giá tr? Debug (A và V)
+      output_low(PIN_D1);    // B?t LED (M?c th?p)
+      delay_us(280);
+      set_adc_channel(0);
+      delay_us(20);
+      raw_adc = read_adc();
+      delay_us(40);
+      output_high(PIN_D1);   // T?t LED
+      // Không c?n delay_us(9680) ? dây vì s? dùng delay_ms ? cu?i
+
+      vol = (float)raw_adc * (5.0 / 1023.0);
+
+      // 3. Hi?n th? lên LCD
+      // Hàng 1: Hi?n th? DHT22
+      LCD_Goto(1, 1);
+      if(dht_ok) {
+         printf(LCD_Out, "T:%2.1fC H:%2.1f%% ", temperature, humidity);
+      } else {
+         printf(LCD_Out, "DHT22 Error!    ");
+      }
+
+      // Hàng 2: Hi?n th? Debug c?m bi?n b?i (ADC và Voltage)
+      LCD_Goto(1, 2);
+      printf(LCD_Out, "A:%4lu V:%1.2fV   ", raw_adc, vol);
+
+      // Ğ?i 1 giây r?i m?i l?p l?i (Tránh màn hình b? nh?p nháy do Clear liên t?c)
+      delay_ms(1000); 
+   }
+}

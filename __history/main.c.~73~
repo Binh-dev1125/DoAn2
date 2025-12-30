@@ -1,0 +1,131 @@
+#include <16F877A.h>
+#fuses HS,NOWDT,NOPROTECT,NOLVP
+#use delay(crystal=20000000)
+
+// C?u hình I2C cho LCD
+#define I2C_SDA  PIN_C4
+#define I2C_SCL  PIN_C3
+#use i2c(Master, Fast=100000, sda=I2C_SDA, scl=I2C_SCL, stream=I2C_LCD)
+#include "I2C_LCD.c"
+
+// Ğ?nh nghia chân d? li?u cho DHT22 (Ğã d?i sang D0)
+#define DHT22_PIN PIN_D0
+
+// Khai báo bi?n toàn c?c
+unsigned int8 data[5];
+float humidity, temperature;
+
+// Hàm b?t d?u tín hi?u cho DHT22
+int1 dht22_start() {
+   output_drive(DHT22_PIN); 
+   output_low(DHT22_PIN);
+   delay_ms(18);           
+   output_high(DHT22_PIN);
+   delay_us(30);           
+   output_float(DHT22_PIN); 
+   
+   // Ch? ph?n h?i t? DHT (Ph?n h?i th?p 80us)
+   delay_us(40);
+   if(input(DHT22_PIN)) return 0; 
+   
+   // Ch? ph?n h?i t? DHT (Ph?n h?i cao 80us)
+   unsigned int16 timeout = 0;
+   while(!input(DHT22_PIN)) {
+      delay_us(1);
+      if(++timeout > 100) return 0;
+   }
+   
+   timeout = 0;
+   while(input(DHT22_PIN)) { 
+      delay_us(1);
+      if(++timeout > 100) return 0; 
+   }
+   return 1;
+}
+// Hàm d?c 1 byte t? DHT22
+unsigned int8 dht22_read_byte() {
+   unsigned int8 i, result = 0;
+   unsigned int16 timeout; 
+
+   for(i = 0; i < 8; i++) {
+      timeout = 0;
+      while(!input(DHT22_PIN)) { // Ch? chân lên cao
+         delay_us(1);
+         if(++timeout > 100) return 0; // Thoát n?u d?i quá 100us
+      }
+      
+      delay_us(30);
+      if(input(DHT22_PIN)) {
+         result |= (1 << (7 - i));
+         
+         timeout = 0;
+         while(input(DHT22_PIN)) { // Ch? chân xu?ng th?p l?i
+            delay_us(1);
+            if(++timeout > 100) return 0; 
+         }
+      }
+   }
+   return result;
+}
+
+// Hàm chính d? l?y d? li?u
+int1 read_sensor() {
+   unsigned int8 i;
+   unsigned int8 check_sum;
+
+   if(dht22_start()) {
+      for(i=0; i<5; i++) {
+         data[i] = dht22_read_byte();
+      }
+
+      // Tính checksum chu?n 8-bit
+      check_sum = (unsigned int8)(data[0] + data[1] + data[2] + data[3]);
+      
+      // So sánh Checksum
+      if(data[4] == check_sum) {
+         // Tính d? ?m: (Byte cao << 8) + Byte th?p
+         humidity = (float)(((unsigned int16)data[0] << 8) | data[1]) / 10.0;
+         
+         // Tính nhi?t d?: (Byte cao & 0x7F << 8) + Byte th?p
+         temperature = (float)(((unsigned int16)(data[2] & 0x7F) << 8) | data[3]) / 10.0;
+         
+         // Ki?m tra n?u nhi?t d? âm (bit 7 c?a data[2] là 1)
+         if(data[2] & 0x80) {
+            temperature *= -1;
+         }
+         
+         // Ki?m tra giá tr? h?p l? (DHT22 d? ?m 0-100%, nhi?t d? -40 d?n 80)
+         if(humidity <= 100.0 && temperature <= 80.0) {
+            return 1; // Tr? v? thành công
+         }
+      }
+   }
+   return 0; // Tr? v? th?t b?i
+}
+
+void main() {
+   LCD_Begin(0x4E); 
+   Backlight();
+   
+   LCD_Cmd(LCD_CLEAR);
+   LCD_Goto(1, 1);
+   printf(LCD_Out, "DHT22 Testing...");
+   delay_ms(1000);
+   
+   
+   while(TRUE) {
+      if(read_sensor()) {
+         LCD_Goto(1, 1);
+         printf(LCD_Out, "Temp: %2.1f C   ", temperature);
+         LCD_Goto(1, 2);
+         printf(LCD_Out, "Humi: %2.1f %%   ", humidity);
+      } else {
+         LCD_Goto(1, 1);
+         // Hi?n th? giá tr? Raw d? xem c?m bi?n g?i v? cái gì
+         printf(LCD_Out, "E:%02X %02X %02X %02X", data[0], data[1], data[2], data[3]);
+         LCD_Goto(1, 2);
+         printf(LCD_Out, "Sum:%02X Real:%02X", data[4], (unsigned int8)(data[0]+data[1]+data[2]+data[3]));
+      }
+      delay_ms(2000); // DHT22 c?n ít nh?t 2s gi?a các l?n d?c
+   }
+}

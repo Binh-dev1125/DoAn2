@@ -1,0 +1,72 @@
+#include <16F877A.h>
+#fuses HS,NOWDT,NOPROTECT,NOLVP
+#use delay(crystal=20000000)
+
+// C?u hình I2C cho LCD (theo file I2C_LCD.c c?a b?n)
+#define I2C_SDA  PIN_C4
+#define I2C_SCL  PIN_C3
+#use i2c(Master, Fast=100000, sda=I2C_SDA, scl=I2C_SCL, stream=I2C_LCD)
+#include "I2C_LCD.c"
+
+// Ð?nh nghia chân d? li?u cho DHT22
+#define DHT22_PIN PIN_B0
+
+unsigned int8  humidity_h, humidity_l, temp_h, temp_l, checksum;
+unsigned int16 humidity, temperature;
+
+// Hàm d?c 1 byte t? DHT22
+unsigned int8 read_dht22_byte() {
+   unsigned int8 i, data = 0;
+   for(i = 0; i < 8; i++) {
+      while(!input(DHT22_PIN));      // Ch? chân lên cao
+      delay_us(30);
+      if(input(DHT22_PIN)) {         // N?u sau 30us v?n cao thì là bit 1
+         data |= (1 << (7 - i));
+      }
+      while(input(DHT22_PIN));       // Ch? chân xu?ng th?p l?i
+   }
+   return data;
+}
+
+void main() {
+   LCD_Begin(0x4E); // Kh?i t?o LCD
+   Backlight();
+   
+   while(TRUE) {
+      // 1. G?i tín hi?u START
+      output_drive(DHT22_PIN);
+      output_low(DHT22_PIN);
+      delay_ms(18);                  // Kéo th?p ít nh?t 18ms
+      output_high(DHT22_PIN);
+      delay_us(30);
+      output_float(DHT22_PIN);       // Ðua chân v? tr?ng thái Input
+
+      // 2. Ch? ph?n h?i t? c?m bi?n (Response)
+      if(!input(DHT22_PIN)) {
+         delay_us(80);
+         if(input(DHT22_PIN)) {
+            delay_us(80);
+            
+            // 3. Ð?c 5 byte d? li?u
+            humidity_h = read_dht22_byte();
+            humidity_l = read_dht22_byte();
+            temp_h     = read_dht22_byte();
+            temp_l     = read_dht22_byte();
+            checksum   = read_dht22_byte();
+
+            // Ki?m tra Checksum và tính toán
+            if(checksum == (unsigned int8)(humidity_h + humidity_l + temp_h + temp_l)) {
+               humidity = make16(humidity_h, humidity_l);
+               temperature = make16(temp_h, temp_l);
+
+               // Hi?n th? LCD
+               LCD_Goto(1, 1);
+               printf(LCD_Out, "Humi: %2.1f %% ", (float)humidity/10);
+               LCD_Goto(1, 2);
+               printf(LCD_Out, "Temp: %2.1f C ", (float)temperature/10);
+            }
+         }
+      }
+      delay_ms(2000); // DHT22 c?n ít nh?t 2s gi?a m?i l?n d?c
+   }
+}

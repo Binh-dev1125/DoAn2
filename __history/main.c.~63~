@@ -1,0 +1,55 @@
+#include <16F877A.h>
+#fuses HS,NOWDT,NOPROTECT,NOLVP
+#use delay(crystal=20000000)
+
+// C?u hình I2C cho LCD (theo file I2C_LCD.c c?a b?n)
+#define I2C_SDA  PIN_C4
+#define I2C_SCL  PIN_C3
+#use i2c(Master, Fast=100000, sda=I2C_SDA, scl=I2C_SCL, stream=I2C_LCD)
+#include "I2C_LCD.c"
+
+// Ð?nh nghia chân d? li?u cho DHT22
+#define DHT22_PIN PIN_B0
+
+unsigned int8  humidity_h, humidity_l, temp_h, temp_l, checksum;
+unsigned int16 humidity, temperature;
+
+// Hàm d?c 1 byte t? DHT22
+unsigned int8 read_dht22_byte() {
+   unsigned int8 i, data = 0;
+   for(i = 0; i < 8; i++) {
+      while(!input(DHT22_PIN));      // Ch? chân lên cao
+      delay_us(30);
+      if(input(DHT22_PIN)) {         // N?u sau 30us v?n cao thì là bit 1
+         data |= (1 << (7 - i));
+      }
+      while(input(DHT22_PIN));       // Ch? chân xu?ng th?p l?i
+   }
+   return data;
+}
+
+void main() {
+   LCD_Begin(0x4E); // Th? 0x4E ho?c 0x7E
+   Backlight();
+   
+   // Xóa màn hình và hi?n thông báo kh?i d?ng d? test LCD
+   LCD_Cmd(LCD_CLEAR);
+   delay_ms(100);
+   LCD_Goto(1, 1);
+   printf(LCD_Out, "System Starting");
+   delay_ms(1000);
+   
+   while(TRUE) {
+      // (Gi? nguyên ph?n d?c DHT22 c?a b?n)
+      
+      // Thêm m?t dòng else d? bi?t n?u DHT22 l?i
+      if(!input(DHT22_PIN)) {
+         // ... (code d?c data) ...
+      } else {
+         LCD_Goto(1, 2);
+         printf(LCD_Out, "Sensor Error   ");
+      }
+      
+      delay_ms(2000);
+   }
+}

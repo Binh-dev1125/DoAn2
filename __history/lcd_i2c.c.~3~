@@ -1,0 +1,94 @@
+#include <16F877A.h>
+#use i2c(Master, SDA=PIN_C4, SCL=PIN_C3)
+
+#define LCD_ADDR     0x4E      // Ð?a ch? I2C c?a module (có th? là 0x7E n?u PCF8574A)
+#define EN           0b00000100
+#define RW           0b00000010
+#define RS           0b00000001
+#define BACKLIGHT    0b00001000
+
+// Các l?nh LCD
+#define LCD_CLEARDISPLAY   0x01
+#define LCD_RETURNHOME     0x02
+#define LCD_ENTRYMODESET   0x04
+#define LCD_DISPLAYCONTROL 0x08
+#define LCD_FUNCTIONSET    0x20
+#define LCD_SETDDRAMADDR   0x80
+
+void lcd_i2c_write_byte(int8 data) {
+   i2c_start();
+   i2c_write(LCD_ADDR);
+   i2c_write(data);
+   i2c_stop();
+}
+
+void lcd_i2c_pulse_en(int8 data) {
+   lcd_i2c_write_byte(data | EN | BACKLIGHT);   // EN = 1
+   delay_us(1);
+   lcd_i2c_write_byte(data & ~EN | BACKLIGHT);  // EN = 0
+   delay_us(50);  // Ð?i LCD x? lý
+}
+
+void lcd_i2c_send_nibble(int8 nibble, int8 mode) {  // mode: 0=command, RS=1=data
+   int8 byte = (nibble & 0xF0) | mode | BACKLIGHT;
+   lcd_i2c_pulse_en(byte);
+}
+
+void lcd_i2c_send_byte(int8 data, int8 mode) {
+   lcd_i2c_send_nibble(data & 0xF0, mode);     // G?i 4 bit cao
+   lcd_i2c_send_nibble(data << 4, mode);       // G?i 4 bit th?p
+}
+
+void lcd_i2c_command(int8 cmd) {
+   lcd_i2c_send_byte(cmd, 0);  // RS = 0
+}
+
+void lcd_i2c_data(int8 data) {
+   lcd_i2c_send_byte(data, RS);  // RS = 1
+}
+
+void lcd_i2c_init() {
+   delay_ms(50);
+
+   // Chu?i init 4-bit chu?n theo datasheet HD44780
+   lcd_i2c_send_nibble(0x30, 0);
+   delay_ms(5);
+   lcd_i2c_send_nibble(0x30, 0);
+   delay_us(200);
+   lcd_i2c_send_nibble(0x30, 0);
+   delay_us(200);
+   lcd_i2c_send_nibble(0x20, 0);  // Chuy?n sang ch? d? 4-bit
+   delay_us(200);
+
+   lcd_i2c_command(0x28);  // 4-bit, 2 dòng, font 5x8
+   lcd_i2c_command(0x08);  // T?t hi?n th?
+   lcd_i2c_command(0x01);  // Xóa màn hình
+   delay_ms(2);
+   lcd_i2c_command(0x06);  // Entry mode: tang con tr?, không shift
+   lcd_i2c_command(0x0C);  // B?t hi?n th?, t?t con tr?, t?t nháy
+}
+
+void lcd_i2c_gotoxy(int8 col, int8 row) {
+   int8 row_offsets[] = {0x00, 0x40, 0x14, 0x54};
+   if(row > 4) row = 1;  // Ch? h? tr? 2-4 dòng
+   lcd_i2c_command(LCD_SETDDRAMADDR | (col-1 + row_offsets[row-1]));
+}
+
+void lcd_i2c_putc(char c) {
+   if(c == '\f') {          // Form feed: xóa màn hình
+      lcd_i2c_command(LCD_CLEARDISPLAY);
+      delay_ms(2);
+   }
+   else if(c == '\n') {     // Xu?ng dòng
+      lcd_i2c_gotoxy(1, 2);
+   }
+   else {
+      lcd_i2c_data(c);
+   }
+}
+
+void lcd_i2c_puts(const char* str) {
+   while(*str) {
+      lcd_i2c_putc(*str++);
+   }
+}

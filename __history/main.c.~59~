@@ -1,0 +1,36 @@
+// Ð?m b?o không có #include <def_877a.h> d? tránh xung d?t
+#include <16f877a.h>
+#device *=16 ADC=8
+#FUSES NOWDT, HS, NOBROWNOUT, NOLVP
+#use delay (clock=20000000)
+
+// Cách khai báo này ch?c ch?n hon cho thu vi?n CCS
+#define LCD_RS_PIN      PIN_D1
+#define LCD_ENABLE_PIN  PIN_D0
+#define LCD_DATA4       PIN_D4
+#define LCD_DATA5       PIN_D5
+#define LCD_DATA6       PIN_D6
+#define LCD_DATA7       PIN_D7
+
+#include <lcd.c>
+
+void main() {
+   // 1. Vô hi?u hóa các ch?c nang khác trên Port D (n?u có)
+   setup_adc_ports(NO_ANALOGS); 
+   
+   // 2. Delay c?c dài d? LCD ?n d?nh ngu?n
+   delay_ms(1000); 
+   
+   // 3. Kh?i t?o LCD
+   lcd_init();
+   delay_ms(10);
+
+   while(TRUE) {
+      output_toggle(PIN_C0); // LED nháy báo hi?u PIC dang ch?y
+      
+      lcd_gotoxy(1,1);
+      lcd_putc("DA KET NOI!"); // G?i chu?i tr?c ti?p
+      
+      delay_ms(500);
+   }
+}

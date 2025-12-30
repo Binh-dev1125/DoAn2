@@ -1,0 +1,131 @@
+#include <16F877A.h>
+#fuses HS,NOWDT,NOPROTECT,NOLVP
+#use delay(crystal=20000000)
+
+// C?u hình I2C cho LCD
+#define I2C_SDA  PIN_C4
+#define I2C_SCL  PIN_C3
+#use i2c(Master, Fast=100000, sda=I2C_SDA, scl=I2C_SCL, stream=I2C_LCD)
+#include "I2C_LCD.c"
+
+#define DHT22_PIN PIN_D0
+#define SHARP_LED PIN_D1
+
+// Bi?n toàn c?c
+unsigned int8 data[5];
+float humidity, temperature;
+
+// --- CÁC HÀM DHT22 (Gi? nguyên nhu cu) ---
+int1 dht22_start() {
+   output_drive(DHT22_PIN); 
+   output_low(DHT22_PIN);
+   delay_ms(18);           
+   output_high(DHT22_PIN);
+   delay_us(30);           
+   output_float(DHT22_PIN); 
+   delay_us(40);
+   if(input(DHT22_PIN)) return 0; 
+   unsigned int16 timeout = 0;
+   while(!input(DHT22_PIN)) {
+      delay_us(1);
+      if(++timeout > 100) return 0;
+   }
+   timeout = 0;
+   while(input(DHT22_PIN)) { 
+      delay_us(1);
+      if(++timeout > 100) return 0; 
+   }
+   return 1;
+}
+
+unsigned int8 dht22_read_byte() {
+   unsigned int8 i, result = 0;
+   unsigned int16 timeout; 
+   for(i = 0; i < 8; i++) {
+      timeout = 0;
+      while(!input(DHT22_PIN)) {
+         delay_us(1);
+         if(++timeout > 100) return 0;
+      }
+      delay_us(30);
+      if(input(DHT22_PIN)) {
+         result |= (1 << (7 - i));
+         timeout = 0;
+         while(input(DHT22_PIN)) { 
+            delay_us(1);
+            if(++timeout > 100) return 0; 
+         }
+      }
+   }
+   return result;
+}
+
+int1 read_sensor() {
+   unsigned int8 i, check_sum;
+   if(dht22_start()) {
+      for(i=0; i<5; i++) data[i] = dht22_read_byte();
+      check_sum = (unsigned int8)(data[0] + data[1] + data[2] + data[3]);
+      if(data[4] == check_sum) {
+         humidity = (float)(((unsigned int16)data[0] << 8) | data[1]) / 10.0;
+         temperature = (float)(((unsigned int16)(data[2] & 0x7F) << 8) | data[3]) / 10.0;
+         if(data[2] & 0x80) temperature *= -1;
+         return 1;
+      }
+   }
+   return 0;
+}
+
+// --- HÀM Ğ?C B?I (Ğã s?a các Warning 208, 202) ---
+float get_dust_density() {
+   unsigned int32 sum_adc = 0;
+   float vol, density;
+
+   for(int i = 0; i < 10; i++) { // L?y trung bình 10 l?n
+      output_low(SHARP_LED); 
+      delay_us(280);
+      set_adc_channel(0);
+      delay_us(20);
+      sum_adc += read_adc();
+      delay_us(40);
+      output_high(SHARP_LED);
+      delay_ms(10); // Ngh? gi?a các l?n nháy LED
+   }
+
+   vol = (float)(sum_adc / 10.0) * (5.0 / 1023.0);
+   
+
+   // Công th?c tính ug/m3
+   density = 0.17 * vol;
+   if(density < 0) density = 0;
+   
+   return (density * 1000.0);
+}
+// --- HÀM MAIN (Ğã s?a Error 53) ---
+void main() {
+   setup_adc_ports(AN0);              
+   setup_adc(ADC_CLOCK_INTERNAL);     
+
+   LCD_Begin(0x4E); 
+   Backlight();
+   LCD_Cmd(LCD_CLEAR);
+
+   while(TRUE) {
+      // 1. Ğ?c c?m bi?n
+      int1 dht_ok = read_sensor();
+      float dust = get_dust_density();
+
+      // 2. Hi?n th? hàng 1 (DHT22)
+      LCD_Goto(1, 1);
+      if(dht_ok) {
+         printf(LCD_Out, "T:%2.1fC H:%2.1f%% ", temperature, humidity);
+      } else {
+         printf(LCD_Out, "DHT22 Error!    ");
+      }
+
+      // 3. Hi?n th? hàng 2 (B?i)
+      LCD_Goto(1, 2);
+      printf(LCD_Out, "Dust: %4.1f ug/m3", dust);
+
+      delay_ms(1000); 
+   }
+}

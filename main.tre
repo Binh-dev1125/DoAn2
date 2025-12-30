@@ -1,0 +1,120 @@
+ÀÄmain
+   ÃÄMAIN  1/422  Ram=7
+   ³  ÃÄ@cinit1  (Inline)  Ram=0
+   ³  ÃÄ@cinit2  (Inline)  Ram=0
+   ³  ÃÄ@delay_ms1  0/20  Ram=1
+   ³  ÃÄLCD_Begin  0/112  Ram=1
+   ³  ³  ÃÄExpander_Write  0/19  Ram=2
+   ³  ³  ³  ÃÄ@I2C_WRITEU_129  0/16  Ram=1
+   ³  ³  ³  ÀÄ@I2C_WRITEU_129  0/16  Ram=1
+   ³  ³  ÃÄ@delay_ms1  0/20  Ram=1
+   ³  ³  ÃÄLCD_Cmd  0/16  Ram=2
+   ³  ³  ³  ÃÄLCD_Write_Nibble  0/25  Ram=2
+   ³  ³  ³  ³  ÃÄExpander_Write  0/19  Ram=2
+   ³  ³  ³  ³  ³  ÀÄ*
+   ³  ³  ³  ³  ÃÄExpander_Write  0/19  Ram=2
+   ³  ³  ³  ³  ³  ÀÄ*
+   ³  ³  ³  ³  ÀÄExpander_Write  0/19  Ram=2
+   ³  ³  ³  ³     ÀÄ*
+   ³  ³  ³  ÀÄLCD_Write_Nibble  0/25  Ram=2
+   ³  ³  ³     ÀÄ*
+   ³  ³  ÃÄ@delay_ms1  0/20  Ram=1
+   ³  ³  ÃÄLCD_Cmd  0/16  Ram=2
+   ³  ³  ³  ÀÄ*
+   ³  ³  ÃÄ@delay_ms1  0/20  Ram=1
+   ³  ³  ÃÄLCD_Cmd  0/16  Ram=2
+   ³  ³  ³  ÀÄ*
+   ³  ³  ÃÄ@delay_ms1  0/20  Ram=1
+   ³  ³  ÃÄLCD_Cmd  0/16  Ram=2
+   ³  ³  ³  ÀÄ*
+   ³  ³  ÃÄ@delay_ms1  0/20  Ram=1
+   ³  ³  ÃÄLCD_Cmd  0/16  Ram=2
+   ³  ³  ³  ÀÄ*
+   ³  ³  ÃÄ@delay_ms1  0/20  Ram=1
+   ³  ³  ÃÄLCD_Cmd  0/16  Ram=2
+   ³  ³  ³  ÀÄ*
+   ³  ³  ÃÄ@delay_ms1  0/20  Ram=1
+   ³  ³  ÃÄLCD_Cmd  0/16  Ram=2
+   ³  ³  ³  ÀÄ*
+   ³  ³  ÃÄ@delay_ms1  0/20  Ram=1
+   ³  ³  ÃÄLCD_Cmd  0/16  Ram=2
+   ³  ³  ³  ÀÄ*
+   ³  ³  ÀÄ@delay_ms1  0/20  Ram=1
+   ³  ÃÄ@delay_ms1  0/20  Ram=1
+   ³  ÃÄBacklight  0/7  Ram=0
+   ³  ³  ÀÄExpander_Write  0/19  Ram=2
+   ³  ³     ÀÄ*
+   ³  ÃÄLCD_Cmd  0/16  Ram=2
+   ³  ³  ÀÄ*
+   ³  ÃÄread_sensor  0/291  Ram=5
+   ³  ³  ÃÄdht22_start  (Inline)  Ram=2
+   ³  ³  ³  ÀÄ@delay_ms1  0/20  Ram=1
+   ³  ³  ÃÄdht22_read_byte  (Inline)  Ram=2
+   ³  ³  ÃÄ@ITOF  0/29  Ram=2
+   ³  ³  ÃÄ@DIVFF  0/202  Ram=14
+   ³  ³  ÃÄ@ITOF  0/29  Ram=2
+   ³  ³  ÃÄ@DIVFF  0/202  Ram=14
+   ³  ³  ÀÄ@MULFF  0/117  Ram=13
+   ³  ÃÄget_dust_density  0/285  Ram=17
+   ³  ³  ÃÄ@delay_us1  (Inline)  Ram=1
+   ³  ³  ÃÄ@delay_ms1  0/20  Ram=1
+   ³  ³  ÃÄ@DTOF  (Inline)  Ram=4
+   ³  ³  ÃÄ@DIVFF  0/202  Ram=14
+   ³  ³  ÃÄ@MULFF  0/117  Ram=13
+   ³  ³  ÃÄ@MULFF  0/117  Ram=13
+   ³  ³  ÃÄ@FLT  (Inline)  Ram=10
+   ³  ³  ÀÄ@MULFF  0/117  Ram=13
+   ³  ÃÄ@delay_ms1  0/20  Ram=1
+   ³  ÃÄ@delay_ms1  0/20  Ram=1
+   ³  ÃÄLCD_Goto  0/39  Ram=3
+   ³  ³  ÃÄLCD_Cmd  0/16  Ram=2
+   ³  ³  ³  ÀÄ*
+   ³  ³  ÃÄLCD_Cmd  0/16  Ram=2
+   ³  ³  ³  ÀÄ*
+   ³  ³  ÃÄLCD_Cmd  0/16  Ram=2
+   ³  ³  ³  ÀÄ*
+   ³  ³  ÀÄLCD_Cmd  0/16  Ram=2
+   ³  ³     ÀÄ*
+   ³  ÃÄLCD_Out  0/16  Ram=2
+   ³  ³  ÃÄLCD_Write_Nibble  0/25  Ram=2
+   ³  ³  ³  ÀÄ*
+   ³  ³  ÀÄLCD_Write_Nibble  0/25  Ram=2
+   ³  ³     ÀÄ*
+   ³  ÃÄLCD_Out  0/16  Ram=2
+   ³  ³  ÀÄ*
+   ³  ÃÄ@PRINTF_L32D_716FPFPF  0/224  Ram=13
+   ³  ³  ÃÄ@MULFF  0/117  Ram=13
+   ³  ³  ÃÄ@FTOSD  (Inline)  Ram=5
+   ³  ³  ÃÄ@DIV3232  0/79  Ram=13
+   ³  ³  ÃÄLCD_Out  0/16  Ram=2
+   ³  ³  ³  ÀÄ*
+   ³  ³  ÃÄLCD_Out  0/16  Ram=2
+   ³  ³  ³  ÀÄ*
+   ³  ³  ÃÄLCD_Out  0/16  Ram=2
+   ³  ³  ³  ÀÄ*
+   ³  ³  ÃÄLCD_Out  0/16  Ram=2
+   ³  ³  ³  ÀÄ*
+   ³  ³  ÀÄ@DIV3232  0/79  Ram=13
+   ³  ÃÄ@PSTRINGCN7_716  0/87  Ram=5
+   ³  ³  ÃÄLCD_Out  0/16  Ram=2
+   ³  ³  ³  ÀÄ*
+   ³  ³  ÀÄLCD_Out  0/16  Ram=2
+   ³  ³     ÀÄ*
+   ³  ÃÄ@PRINTF_L32D_716FPFPF  0/224  Ram=13
+   ³  ³  ÀÄ*
+   ³  ÃÄLCD_Out  0/16  Ram=2
+   ³  ³  ÀÄ*
+   ³  ÃÄLCD_Out  0/16  Ram=2
+   ³  ³  ÀÄ*
+   ³  ÃÄLCD_Goto  0/39  Ram=3
+   ³  ³  ÀÄ*
+   ³  ÃÄ@PSTRINGCN7_716  0/87  Ram=5
+   ³  ³  ÀÄ*
+   ³  ÃÄ@PRINTF_L32D_716FPFPF  0/224  Ram=13
+   ³  ³  ÀÄ*
+   ³  ÃÄ@PSTRINGCN7_716  0/87  Ram=5
+   ³  ³  ÀÄ*
+   ³  ÀÄ@delay_ms1  0/20  Ram=1
+   ÀÄrb_isr  0/55  Ram=1
+      ÃÄ@delay_ms1  0/20  Ram=1
+      ÀÄ@delay_ms1  0/20  Ram=1

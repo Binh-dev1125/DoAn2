@@ -1,0 +1,6 @@
+Compiling D:\DoAn2\main on 29-Dec-25 at 18:16
+>>> Warning 216 "D:\DoAn2\main.c" Line 194(1,2): Interrupts disabled during call to prevent re-entrancy:  (@delay_ms1)
+>>> Warning 202 "D:\DoAn2\main.c" Line 40(9,19): Variable never used:   temp_portb
+      Memory usage:   ROM=26%      RAM=12% - 20%
+      0 Errors,  2 Warnings.
+Build Successful.

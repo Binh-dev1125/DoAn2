@@ -1,0 +1,120 @@
+
+#define LCD_ADDR  0x4E
+
+// --- Khai báo bit di?u khi?n trên PCF8574 ---
+#define EN        0b00000100  // Enable bit
+#define RW        0b00000010  // Read/Write bit (0 = Write)
+#define RS        0b00000001  // Register Select bit (0 = Command, 1 = Data)
+#define BACKLIGHT 0b00001000  // Backlight bit
+
+// --- Khai báo các l?nh LCD ---
+#define LCD_CLEARDISPLAY   0x01
+#define LCD_RETURNHOME     0x02
+#define LCD_ENTRYMODESET   0x04
+#define LCD_DISPLAYCONTROL 0x08
+#define LCD_FUNCTIONSET    0x20
+#define LCD_SETDDRAMADDR   0x80
+
+// --- Hàm con s? d?ng trong thu vi?n ---
+void lcd_i2c_write(int data);
+void lcd_i2c_send(int data, int mode);
+void lcd_i2c_send_4bits(int data);
+
+void lcd_i2c_send(int data, int mode) {
+   // G?i 4 bit cao (High Nibble)
+   lcd_i2c_write(((data & 0xF0) | mode | BACKLIGHT));
+   
+   // G?i 4 bit th?p (Low Nibble)
+   lcd_i2c_write(((data << 4) | mode | BACKLIGHT));
+}
+
+void lcd_i2c_write(int data) {
+
+   i2c_start();
+
+   i2c_write(LCD_ADDR); 
+
+   i2c_write(data | EN); 
+   delay_us(1); 
+
+   i2c_write(data & ~EN); 
+
+   i2c_stop();
+}
+
+// ========================================================================
+// 3. Hàm G?i L?nh (Command)
+// ========================================================================
+void lcd_i2c_command(int cmd) {
+   lcd_i2c_send(cmd, 0); // RS = 0 (Command Mode)
+}
+
+// ========================================================================
+// 4. Hàm G?i D? li?u (Character)
+// ========================================================================
+void lcd_i2c_data(int data) {
+   lcd_i2c_send(data, RS); // RS = 1 (Data Mode)
+}
+
+// ========================================================================
+// 5. Hàm Kh?i t?o LCD I2C
+// ========================================================================
+void lcd_i2c_init() {
+   // Ch? ?n d?nh sau khi c?p ngu?n
+   delay_ms(50);  
+
+   // --- Chu?i l?nh kh?i t?o 4-bit Mode theo datasheet LCD ---
+   
+   // G?i 3 l?n l?nh 0x03 (ch? g?i 4-bit cao)
+   lcd_i2c_write(0x30 | BACKLIGHT);
+   delay_ms(5);
+   lcd_i2c_write(0x30 | BACKLIGHT);
+   delay_us(100);
+   lcd_i2c_write(0x30 | BACKLIGHT);
+   delay_us(100);
+   
+   // Chuy?n sang 4-bit Mode (L?nh 0x02)
+   lcd_i2c_command(LCD_RETURNHOME); // L?nh 0x02 (Ch? g?i 4-bit cao)
+   
+   // --- Chu?i l?nh Kh?i t?o Function Set 4-bit ---
+   lcd_i2c_command(LCD_FUNCTIONSET | 0b00001000); // 4-bit, 2 dòng, font 5x8
+   
+   // --- B?t hi?n th?, t?t con tr?/nháy ---
+   lcd_i2c_command(LCD_DISPLAYCONTROL | 0b00000100); // 0b00001100: Display ON, Cursor OFF, Blink OFF
+   
+   // --- Xóa màn hình ---
+   lcd_i2c_command(LCD_CLEARDISPLAY); 
+   delay_ms(2);
+   
+   // --- Entry Mode Set ---
+   lcd_i2c_command(LCD_ENTRYMODESET | 0b00000010); // Auto-increment, No shift
+}
+
+// ========================================================================
+// 6. Hàm Ð?nh v? con tr? (Hàng và C?t)
+// ========================================================================
+void lcd_i2c_gotoxy(int col, int row) {
+   // M?ng ch?a d?a ch? b?t d?u c?a các hàng (0, 1, 2, 3)
+   int row_addr[] = {0x00, 0x40, 0x14, 0x54}; 
+   
+   // Thi?t l?p d?a ch? DDRAM
+   lcd_i2c_command(LCD_SETDDRAMADDR | (col-1 + row_addr[row-1]));
+}
+
+// ========================================================================
+// 7. Hàm In Ký t? (Dùng làm hàm putc cho printf)
+// ========================================================================
+void lcd_i2c_putc(char c) {
+   switch (c) {
+      case '\f':
+         lcd_i2c_command(LCD_CLEARDISPLAY);
+         delay_ms(2);
+         break;
+      case '\n':
+         lcd_i2c_gotoxy(1, 2); // T? d?ng xu?ng dòng 2
+         break;
+      default:
+         lcd_i2c_data(c);
+         break;
+   }
+}

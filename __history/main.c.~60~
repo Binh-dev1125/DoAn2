@@ -1,0 +1,45 @@
+#include <16F877A.h>
+#device ADC=10
+#fuses HS,NOWDT,NOPROTECT,NOLVP
+#use delay(crystal=20000000)
+
+// Ð?nh nghia các chân I2C cho PIC16F877A
+#define I2C_SDA  PIN_C4
+#define I2C_SCL  PIN_C3
+// C?u hình I2C Master
+#use i2c(Master, Fast=100000, sda=I2C_SDA, scl=I2C_SCL, stream=I2C_LCD)
+
+// Khai báo thu vi?n LCD (d?m b?o file I2C_LCD.c n?m cùng thu m?c)
+#include "I2C_LCD.c"
+
+void main() {
+   // Kh?i t?o LCD v?i d?a ch? I2C (th? 0x4E n?u 0x7E không ch?y)
+   // Ð?a ch? này tùy thu?c vào cách hàn chân A0, A1, A2 trên module PCF8574
+   LCD_Begin(0x4E); 
+   
+   // B?t dèn n?n
+   Backlight();
+   
+   while(TRUE) {
+      // Xóa màn hình
+      LCD_Cmd(LCD_CLEAR);
+      delay_ms(10);
+      
+      // Hi?n th? n?i dung hàng 1
+      LCD_Goto(1, 1);         // C?t 1, Hàng 1
+      printf(LCD_Out, "Xin chao!");
+      
+      // Hi?n th? n?i dung hàng 2
+      LCD_Goto(1, 2);         // C?t 1, Hàng 2
+      printf(LCD_Out, "PIC16F877A I2C");
+      
+      delay_ms(2000); // Ð?i 2 giây
+      
+      // Hi?u ?ng ch?p t?t dèn n?n cho vui
+      noBacklight();
+      delay_ms(500);
+      Backlight();
+      delay_ms(500);
+   }
+}
+
